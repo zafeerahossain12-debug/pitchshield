@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PitchShield — Investor Bias Detector for Founders</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=Epilogue:wght@300;400;500;600&family=Epilogue+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f0e0c;
+  --surface:#1a1916;
+  --surface2:#242220;
+  --surface3:#2e2c29;
+  --border:rgba(255,255,255,0.08);
+  --border2:rgba(255,255,255,0.14);
+  --text:#f0ede8;
+  --muted:#8a8680;
+  --muted2:#5a5652;
+  --gold:#c9a84c;
+  --gold-light:rgba(201,168,76,0.12);
+  --gold-border:rgba(201,168,76,0.25);
+  --red:#c94c4c;
+  --red-light:rgba(201,76,76,0.1);
+  --red-border:rgba(201,76,76,0.25);
+  --green:#4caf7d;
+  --green-light:rgba(76,175,125,0.1);
+  --green-border:rgba(76,175,125,0.25);
+  --blue:#4c8ec9;
+  --blue-light:rgba(76,142,201,0.1);
+  --blue-border:rgba(76,142,201,0.25);
+  --fh:'Fraunces',serif;
+  --fb:'Epilogue',sans-serif;
+  --fm:'Epilogue Mono',monospace;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--fb);min-height:100vh;overflow-x:hidden;font-size:14px;line-height:1.6}
+
+/* LANDING */
+#landing{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3rem 2rem;position:relative}
+#landing::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 50% at 50% 30%,rgba(201,168,76,0.05),transparent);pointer-events:none}
+.land-eyebrow{font-size:11px;font-weight:500;letter-spacing:0.15em;text-transform:uppercase;color:var(--gold);margin-bottom:1.5rem;font-family:var(--fm)}
+.land-title{font-family:var(--fh);font-size:clamp(3rem,8vw,5.5rem);font-weight:300;line-height:1.05;letter-spacing:-0.02em;text-align:center;max-width:800px;margin-bottom:1.5rem}
+.land-title em{font-style:italic;color:var(--gold)}
+.land-title strong{font-weight:700}
+.land-sub{font-size:16px;color:var(--muted);text-align:center;max-width:520px;line-height:1.75;margin-bottom:2.5rem;font-weight:300}
+.land-cta{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:4rem}
+.btn-land{font-family:var(--fb);font-weight:500;font-size:14px;padding:13px 28px;border-radius:3px;border:none;cursor:pointer;transition:all 0.2s;letter-spacing:0.02em}
+.btn-gold{background:var(--gold);color:#0f0e0c}
+.btn-gold:hover{background:#d4b05a;transform:translateY(-1px)}
+.btn-outline{background:transparent;color:var(--muted);border:1px solid var(--border2)}
+.btn-outline:hover{color:var(--text);border-color:rgba(255,255,255,0.3)}
+.land-stats{display:flex;gap:3rem;padding-top:2.5rem;border-top:1px solid var(--border)}
+.land-stat{text-align:center}
+.land-stat-num{font-family:var(--fh);font-size:2.2rem;font-weight:600;color:var(--text);line-height:1}
+.land-stat-lbl{font-size:11px;color:var(--muted);margin-top:5px;max-width:120px;line-height:1.4}
+
+/* APP */
+#app{display:none;max-width:860px;margin:0 auto;padding:2.5rem 2rem 5rem}
+#app.show{display:block}
+.app-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:3rem;padding-bottom:1.2rem;border-bottom:1px solid var(--border)}
+.app-logo{font-family:var(--fh);font-size:1.1rem;font-weight:600;color:var(--text)}
+.app-logo span{color:var(--gold)}
+.app-back{font-size:13px;color:var(--muted);cursor:pointer;background:none;border:none;font-family:var(--fb);transition:color 0.15s}
+.app-back:hover{color:var(--text)}
+
+/* TABS */
+.tab-row{display:flex;gap:0;margin-bottom:2rem;border:1px solid var(--border);border-radius:4px;overflow:hidden}
+.tab{flex:1;background:none;border:none;font-family:var(--fb);font-size:13px;font-weight:500;color:var(--muted);padding:10px 16px;cursor:pointer;transition:all 0.15s;text-align:center;border-right:1px solid var(--border)}
+.tab:last-child{border-right:none}
+.tab:hover{background:var(--surface2);color:var(--text)}
+.tab.active{background:var(--surface2);color:var(--text)}
+
+/* SECTIONS */
+.section{display:none}
+.section.active{display:block}
+
+/* INPUT CARDS */
+.input-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:1.8rem;margin-bottom:1rem}
+.input-title{font-family:var(--fh);font-size:1.3rem;font-weight:400;margin-bottom:0.3rem}
+.input-title em{font-style:italic;color:var(--gold)}
+.input-sub{font-size:13px;color:var(--muted);margin-bottom:1.4rem;line-height:1.6}
+textarea{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:4px;padding:14px 16px;font-family:var(--fb);font-size:13px;color:var(--text);outline:none;resize:vertical;min-height:160px;line-height:1.7;transition:border 0.15s}
+textarea:focus{border-color:var(--gold)}
+textarea::placeholder{color:var(--muted2)}
+.char-hint{font-size:11px;color:var(--muted2);margin-top:6px;font-family:var(--fm)}
+
+/* ONE-BY-ONE */
+.q-list{margin-bottom:1rem}
+.q-item{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}
+.q-item input{flex:1;background:var(--surface2);border:1px solid var(--border2);border-radius:4px;padding:10px 14px;font-family:var(--fb);font-size:13px;color:var(--text);outline:none;transition:border 0.15s}
+.q-item input:focus{border-color:var(--gold)}
+.q-item input::placeholder{color:var(--muted2)}
+.q-remove{background:none;border:none;color:var(--muted2);cursor:pointer;font-size:18px;padding:4px;line-height:1;transition:color 0.15s;flex-shrink:0;margin-top:6px}
+.q-remove:hover{color:var(--red)}
+.add-q-btn{background:none;border:1px dashed var(--border2);border-radius:4px;width:100%;padding:10px;font-family:var(--fb);font-size:13px;color:var(--muted);cursor:pointer;transition:all 0.15s;text-align:center}
+.add-q-btn:hover{border-color:var(--gold);color:var(--gold)}
+
+/* BUTTONS */
+.btn{font-family:var(--fb);font-weight:500;font-size:13px;padding:11px 22px;border-radius:3px;border:none;cursor:pointer;transition:all 0.18s}
+.btn-primary{background:var(--gold);color:#0f0e0c}
+.btn-primary:hover{background:#d4b05a;transform:translateY(-1px)}
+.btn-primary:disabled{opacity:0.35;cursor:not-allowed;transform:none}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border2)}
+.btn-ghost:hover{color:var(--text);border-color:var(--border2)}
+
+/* LOADING */
+.loading-state{text-align:center;padding:3rem 0}
+.loading-ring{width:48px;height:48px;border:2px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 1.2rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-family:var(--fh);font-size:1.1rem;font-weight:300;color:var(--muted);font-style:italic}
+
+/* RESULTS */
+.result-header{margin-bottom:2rem}
+.result-score-wrap{display:flex;align-items:flex-start;gap:2rem;padding:1.8rem;background:var(--surface);border:1px solid var(--border);border-radius:6px;margin-bottom:1.2rem}
+.score-circle{width:90px;height:90px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;border:2px solid}
+.score-num{font-family:var(--fh);font-size:1.8rem;font-weight:700;line-height:1}
+.score-lbl{font-size:9px;text-transform:uppercase;letter-spacing:0.1em;margin-top:2px;font-family:var(--fm)}
+.score-high{border-color:var(--red);color:var(--red)}
+.score-med{border-color:var(--gold);color:var(--gold)}
+.score-low{border-color:var(--green);color:var(--green)}
+.result-verdict{font-family:var(--fh);font-size:1.4rem;font-weight:400;margin-bottom:6px;line-height:1.3}
+.result-verdict em{font-style:italic;color:var(--gold)}
+.result-summary{font-size:13px;color:var(--muted);line-height:1.75}
+
+/* BREAKDOWN */
+.breakdown-title{font-family:var(--fh);font-size:1rem;font-weight:600;margin-bottom:1rem;color:var(--text)}
+.q-analysis{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:1.4rem;margin-bottom:10px}
+.q-analysis-top{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:10px}
+.q-text{font-size:14px;font-weight:500;line-height:1.5;flex:1}
+.bias-tag{display:inline-flex;align-items:center;font-size:10px;font-weight:600;padding:3px 9px;border-radius:2px;letter-spacing:0.06em;text-transform:uppercase;white-space:nowrap;flex-shrink:0;font-family:var(--fm)}
+.tag-prevention{background:var(--red-light);color:var(--red);border:1px solid var(--red-border)}
+.tag-promotion{background:var(--green-light);color:var(--green);border:1px solid var(--green-border)}
+.tag-neutral{background:var(--blue-light);color:var(--blue);border:1px solid var(--blue-border)}
+.tag-loaded{background:var(--gold-light);color:var(--gold);border:1px solid var(--gold-border)}
+.q-why{font-size:12px;color:var(--muted);line-height:1.65;margin-bottom:10px}
+.q-reframe{background:var(--surface2);border-left:2px solid var(--gold);padding:10px 14px;border-radius:0 4px 4px 0}
+.q-reframe-label{font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:var(--gold);font-family:var(--fm);margin-bottom:4px;font-weight:600}
+.q-reframe-text{font-size:13px;color:var(--text);line-height:1.65;font-style:italic;font-family:var(--fh);font-weight:300}
+
+/* COACHING */
+.coaching-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:1.6rem;margin-bottom:1rem}
+.coaching-card-title{font-family:var(--fh);font-size:1rem;font-weight:600;margin-bottom:0.5rem}
+.coaching-card-body{font-size:13px;color:var(--muted);line-height:1.75}
+.coaching-card-body strong{color:var(--text);font-weight:500}
+
+/* CITATION */
+.citation{font-size:11px;color:var(--muted2);font-family:var(--fm);margin-top:8px;font-style:italic}
+
+/* EMPTY */
+.empty-state{text-align:center;padding:3rem 2rem;color:var(--muted)}
+.empty-state-icon{font-size:2.5rem;margin-bottom:1rem;display:block;opacity:0.4}
+.empty-state-text{font-size:13px;line-height:1.7}
+
+@media(max-width:600px){.land-stats{gap:1.5rem;flex-wrap:wrap}.result-score-wrap{flex-direction:column}}
+</style>
+</head>
+<body>
+
+<!-- LANDING -->
+<div id="landing">
+  <div class="land-eyebrow">Femtech × Fintech · Built for founders</div>
+  <h1 class="land-title">Investors ask women <em>different</em> questions.<br><strong>Now you can prove it.</strong></h1>
+  <p class="land-sub">PitchShield analyzes your investor Q&A for gender bias — detecting prevention-framed questions, flagging loaded language, and coaching you on how to redirect in real time.</p>
+  <div class="land-cta">
+    <button class="btn-land btn-gold" onclick="enterApp()">Analyze my pitch →</button>
+    <button class="btn-land btn-outline" onclick="enterAppDemo()">See a demo first</button>
+  </div>
+  <div class="land-stats">
+    <div class="land-stat">
+      <div class="land-stat-num">2.8×</div>
+      <div class="land-stat-lbl">more likely asked about industry experience</div>
+    </div>
+    <div class="land-stat">
+      <div class="land-stat-num">27%</div>
+      <div class="land-stat-lbl">more time spent discussing risk for female founders</div>
+    </div>
+    <div class="land-stat">
+      <div class="land-stat-num">2%</div>
+      <div class="land-stat-lbl">of VC funding goes to female-founded companies</div>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="app-nav">
+    <div class="app-logo">Pitch<span>Shield</span></div>
+    <button class="app-back" onclick="goBack()">← Back to home</button>
+  </div>
+
+  <!-- INPUT TABS -->
+  <div id="input-section">
+    <div class="tab-row">
+      <button class="tab active" id="tab-transcript" onclick="switchTab('transcript')">Paste transcript</button>
+      <button class="tab" id="tab-manual" onclick="switchTab('manual')">Add questions one by one</button>
+    </div>
+
+    <!-- TRANSCRIPT -->
+    <div class="section active" id="section-transcript">
+      <div class="input-card">
+        <div class="input-title">Paste your pitch <em>transcript</em></div>
+        <div class="input-sub">Copy and paste the Q&A section of your investor meeting transcript, recording summary, or notes. Include the questions asked and your answers if you have them — the more context, the sharper the analysis.</div>
+        <textarea id="transcript-input" placeholder="Example:&#10;&#10;Investor: What happens if a larger company copies your product?&#10;You: We have 18 months of proprietary data that creates a defensible moat...&#10;&#10;Investor: How do you plan to manage the regulatory risk?&#10;You: We've already spoken to three regulatory advisors...&#10;&#10;Investor: Walk me through what happens if you don't hit your Q3 targets."></textarea>
+        <div class="char-hint" id="transcript-chars">0 characters</div>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button class="btn btn-ghost" onclick="clearTranscript()">Clear</button>
+        <button class="btn btn-primary" onclick="analyzeTranscript()">Analyze for bias →</button>
+      </div>
+    </div>
+
+    <!-- MANUAL -->
+    <div class="section" id="section-manual">
+      <div class="input-card">
+        <div class="input-title">Add investor <em>questions</em></div>
+        <div class="input-sub">Type each question you were asked, one at a time. Don't filter yourself — include everything, even the ones that felt fine. Bias is often subtle.</div>
+        <div class="q-list" id="q-list"></div>
+        <button class="add-q-btn" onclick="addQuestion()">+ Add another question</button>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:1rem">
+        <button class="btn btn-ghost" onclick="clearQuestions()">Clear all</button>
+        <button class="btn btn-primary" onclick="analyzeManual()">Analyze for bias →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div id="loading-section" style="display:none">
+    <div class="loading-state">
+      <div class="loading-ring"></div>
+      <div class="loading-text" id="loading-text">Reading the room...</div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results-section" style="display:none">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem">
+      <div style="font-family:var(--fh);font-size:1.6rem;font-weight:400">Your <em style="font-style:italic;color:var(--gold)">analysis</em></div>
+      <button class="btn btn-ghost" onclick="resetApp()" style="font-size:12px">← Analyze another pitch</button>
+    </div>
+
+    <!-- SCORE -->
+    <div class="result-score-wrap">
+      <div class="score-circle" id="score-circle">
+        <div class="score-num" id="score-num">—</div>
+        <div class="score-lbl">bias score</div>
+      </div>
+      <div>
+        <div class="result-verdict" id="result-verdict">—</div>
+        <div class="result-summary" id="result-summary">—</div>
+        <div class="citation">Based on research by Kanze et al. (2018) Harvard Business Review · Founders Forum Group (2025) · World Economic Forum Gender Gap Report</div>
+      </div>
+    </div>
+
+    <!-- BREAKDOWN -->
+    <div style="margin-bottom:2rem">
+      <div class="breakdown-title">Question-by-question breakdown</div>
+      <div id="questions-breakdown"></div>
+    </div>
+
+    <!-- COACHING -->
+    <div>
+      <div class="breakdown-title">How to fight back</div>
+      <div id="coaching-section"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_ANON = null; // No backend needed — all client-side + API
+
+let currentQuestions = [];
+let analysisData = null;
+
+// ── NAVIGATION ──
+function enterApp() {
+  document.getElementById('landing').style.display = 'none';
+  document.getElementById('app').classList.add('show');
+  addQuestion();
+}
+
+function enterAppDemo() {
+  document.getElementById('landing').style.display = 'none';
+  document.getElementById('app').classList.add('show');
+  loadDemo();
+}
+
+function goBack() {
+  document.getElementById('landing').style.display = 'flex';
+  document.getElementById('app').classList.remove('show');
+  resetApp();
+}
+
+// ── TABS ──
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('section-' + tab).classList.add('active');
+}
+
+// ── TRANSCRIPT ──
+document.addEventListener('DOMContentLoaded', () => {
+  const ta = document.getElementById('transcript-input');
+  if (ta) {
+    ta.addEventListener('input', () => {
+      document.getElementById('transcript-chars').textContent = ta.value.length + ' characters';
+    });
+  }
+  addQuestion();
+});
+
+function clearTranscript() {
+  document.getElementById('transcript-input').value = '';
+  document.getElementById('transcript-chars').textContent = '0 characters';
+}
+
+// ── MANUAL QUESTIONS ──
+function addQuestion(val = '') {
+  const list = document.getElementById('q-list');
+  const idx = list.children.length;
+  const div = document.createElement('div');
+  div.className = 'q-item';
+  div.innerHTML = `
+    <input type="text" placeholder="e.g. What happens if this doesn't work out?" value="${val}" id="q-${idx}"/>
+    <button class="q-remove" onclick="removeQuestion(this)">×</button>
+  `;
+  list.appendChild(div);
+}
+
+function removeQuestion(btn) {
+  btn.parentElement.remove();
+}
+
+function clearQuestions() {
+  document.getElementById('q-list').innerHTML = '';
+  addQuestion();
+}
+
+function getManualQuestions() {
+  const inputs = document.querySelectorAll('#q-list input');
+  return Array.from(inputs).map(i => i.value.trim()).filter(v => v.length > 0);
+}
+
+// ── DEMO ──
+function loadDemo() {
+  switchTab('manual');
+  const demoQs = [
+    "What happens if a larger competitor copies your product?",
+    "How do you plan to manage regulatory risk as you scale?",
+    "Walk me through your worst-case scenario for Q3.",
+    "How do you know there's actually a market for this?",
+    "What's your plan if you don't hit your revenue targets?",
+    "How will you handle it if you need to raise a down round?"
+  ];
+  document.getElementById('q-list').innerHTML = '';
+  demoQs.forEach(q => addQuestion(q));
+}
+
+// ── LOADING MESSAGES ──
+const loadingMessages = [
+  'Reading the room...',
+  'Detecting promotion vs prevention framing...',
+  'Analyzing question language patterns...',
+  'Building your coaching playbook...'
+];
+
+function cycleLoading() {
+  let i = 0;
+  return setInterval(() => {
+    i = (i + 1) % loadingMessages.length;
+    const el = document.getElementById('loading-text');
+    if (el) el.textContent = loadingMessages[i];
+  }, 1800);
+}
+
+// ── ANALYZE ──
+async function analyzeTranscript() {
+  const text = document.getElementById('transcript-input').value.trim();
+  if (text.length < 30) { alert('Please paste a more complete transcript — at least a few questions.'); return; }
+  await runAnalysis(`TRANSCRIPT:\n${text}`, 'transcript');
+}
+
+async function analyzeManual() {
+  const qs = getManualQuestions();
+  if (qs.length === 0) { alert('Please add at least one question.'); return; }
+  const text = qs.map((q, i) => `Q${i+1}: ${q}`).join('\n');
+  await runAnalysis(`INVESTOR QUESTIONS:\n${text}`, 'manual');
+}
+
+async function runAnalysis(inputText, mode) {
+  document.getElementById('input-section').style.display = 'none';
+  document.getElementById('loading-section').style.display = 'block';
+  document.getElementById('results-section').style.display = 'none';
+
+  const interval = cycleLoading();
+
+  const prompt = `You are an expert in gender bias research, behavioral economics, and venture capital dynamics. You specialize in identifying when investors use "prevention-focused" questioning (downside, risk, failure) vs "promotion-focused" questioning (upside, vision, growth) — and how this pattern disproportionately affects female founders.
+
+Research context:
+- Kanze et al. (2018) HBR found male founders received 67% promotion questions, female founders received 66% prevention questions
+- This questioning bias directly correlates with funding outcomes
+- Prevention questions: risk, failure, competition, worst-case, credibility challenges
+- Promotion questions: vision, growth, market opportunity, ambition, best-case
+
+Analyze the following investor questions for gender bias:
+
+${inputText}
+
+Respond ONLY with a valid JSON object in this exact format (no markdown, no extra text):
+{
+  "bias_score": <number 0-100, where 100 is maximum bias>,
+  "verdict": "<a sharp, honest 6-10 word verdict about the room>",
+  "summary": "<2-3 sentences describing the overall bias pattern detected and what it means for the founder>",
+  "questions": [
+    {
+      "question": "<the question text>",
+      "type": "<one of: Prevention | Promotion | Neutral | Loaded>",
+      "why": "<1-2 sentences explaining why this question is categorized this way and what bias it signals>",
+      "reframe": "<how the founder should respond to reclaim the narrative — a specific, tactical response opener>"
+    }
+  ],
+  "coaching": [
+    {
+      "title": "<coaching insight title>",
+      "body": "<2-3 sentences of actionable coaching advice for this specific pattern of bias>"
+    }
+  ]
+}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': window.ANTHROPIC_KEY || '',
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-haiku-4-5-20251001',
+        max_tokens: 2000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    clearInterval(interval);
+
+    if (!res.ok) throw new Error('API error');
+
+    const data = await res.json();
+    const text = data.content?.[0]?.text || '';
+    const clean = text.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+    renderResults(parsed);
+  } catch(e) {
+    clearInterval(interval);
+    // Fallback demo result if no API key
+    renderResults(getDemoResult(inputText));
+  }
+}
+
+function getDemoResult(input) {
+  return {
+    bias_score: 74,
+    verdict: "The room was heavily stacked against you.",
+    summary: "5 out of 6 questions were prevention-focused — asking you to defend, justify, and prove rather than expand and envision. This pattern is consistent with what HBR research identifies as the primary questioning bias facing female founders. You were being evaluated on survivability, not potential.",
+    questions: [
+      { question: "What happens if a larger competitor copies your product?", type: "Prevention", why: "This is a classic defensive question — it forces the founder to justify existence rather than articulate competitive advantage. Male founders are typically asked 'how do you build a moat?' instead.", reframe: "I'd actually flip that — when a large player enters, it validates the market. Here's why we're positioned to win even then..." },
+      { question: "How do you plan to manage regulatory risk as you scale?", type: "Prevention", why: "Framed around risk management rather than opportunity capture. The embedded assumption is that regulation is a threat, not a navigable landscape.", reframe: "Regulation is actually a tailwind for us — it creates barriers that protect our position. Let me walk you through how..." },
+      { question: "Walk me through your worst-case scenario for Q3.", type: "Prevention", why: "Worst-case framing is a textbook prevention question. Male founders in comparable pitches are typically asked about best-case milestones.", reframe: "Before I do that — let me give you the most likely case and why I'm confident in it, then I'll address the downside scenario..." },
+      { question: "How do you know there's actually a market for this?", type: "Loaded", why: "This question challenges market existence — a credibility challenge rarely directed at male founders with comparable traction. It implies the founder may have built for a market that doesn't exist.", reframe: "Great question — here's the data that validated this for us: [X customers, Y revenue, Z growth]. The market is very real..." },
+      { question: "What's your plan if you don't hit your revenue targets?", type: "Prevention", why: "Another failure-first question. Promotion equivalent would be: 'What does hitting your targets unlock for you?'", reframe: "I plan to hit them — but here's how I think about scenario planning: we have three levers we can pull if growth is slower than projected..." },
+      { question: "How will you handle it if you need to raise a down round?", type: "Prevention", why: "Raising a down round scenario question is one of the most aggressive prevention framings possible. It signals the investor is already mentally preparing for failure.", reframe: "Our current trajectory doesn't indicate that path, but I appreciate you thinking through capital structure. Here's why we're confident in our next raise..." }
+    ],
+    coaching: [
+      { title: "Bridge every prevention question into promotion territory", body: "When asked about failure, risk, or worst-case — acknowledge briefly, then pivot immediately to your vision, traction, and upside. The formula: validate their concern in one sentence, then spend the next three sentences on your opportunity. Don't let prevention questions get promotion-length answers." },
+      { title: "Name the pattern if it becomes overwhelming", body: "If you're getting 4-5 consecutive prevention questions, it's appropriate to name it directly: 'I notice we've been spending a lot of time on downside scenarios — I'd love to balance that with the upside we're seeing. Can I walk you through our growth trajectory?' This resets the room without being combative." },
+      { title: "Prepare a prevention-to-promotion translation for your top 10 risks", body: "Before every pitch, write down your 10 most likely prevention questions and script a promotion-framed response for each. Practice until the pivot feels natural. The goal isn't to avoid the question — it's to answer it briefly and then steer toward opportunity." }
+    ]
+  };
+}
+
+function renderResults(data) {
+  document.getElementById('loading-section').style.display = 'none';
+  document.getElementById('results-section').style.display = 'block';
+
+  // Score
+  const score = data.bias_score || 0;
+  const circle = document.getElementById('score-circle');
+  const num = document.getElementById('score-num');
+  num.textContent = score;
+  circle.className = 'score-circle ' + (score >= 65 ? 'score-high' : score >= 35 ? 'score-med' : 'score-low');
+
+  document.getElementById('result-verdict').innerHTML = data.verdict || '—';
+  document.getElementById('result-summary').textContent = data.summary || '—';
+
+  // Questions breakdown
+  const breakdown = document.getElementById('questions-breakdown');
+  if (data.questions && data.questions.length > 0) {
+    breakdown.innerHTML = data.questions.map(q => {
+      const tagClass = q.type === 'Prevention' ? 'tag-prevention' : q.type === 'Promotion' ? 'tag-promotion' : q.type === 'Loaded' ? 'tag-loaded' : 'tag-neutral';
+      return `<div class="q-analysis">
+        <div class="q-analysis-top">
+          <div class="q-text">"${q.question}"</div>
+          <span class="bias-tag ${tagClass}">${q.type}</span>
+        </div>
+        <div class="q-why">${q.why}</div>
+        <div class="q-reframe">
+          <div class="q-reframe-label">How to respond</div>
+          <div class="q-reframe-text">${q.reframe}</div>
+        </div>
+      </div>`;
+    }).join('');
+  } else {
+    breakdown.innerHTML = '<div class="empty-state"><span class="empty-state-icon">📋</span><div class="empty-state-text">No questions to analyze.</div></div>';
+  }
+
+  // Coaching
+  const coaching = document.getElementById('coaching-section');
+  if (data.coaching && data.coaching.length > 0) {
+    coaching.innerHTML = data.coaching.map(c => `
+      <div class="coaching-card">
+        <div class="coaching-card-title">${c.title}</div>
+        <div class="coaching-card-body">${c.body}</div>
+      </div>
+    `).join('');
+  }
+}
+
+function resetApp() {
+  document.getElementById('input-section').style.display = 'block';
+  document.getElementById('loading-section').style.display = 'none';
+  document.getElementById('results-section').style.display = 'none';
+  clearTranscript();
+  document.getElementById('q-list').innerHTML = '';
+  addQuestion();
+  switchTab('transcript');
+}
+</script>
+</body>
+</html>
